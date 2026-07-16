@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git & GitHub — the real company workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1113; --surface:#171a1f; --surface-alt:#1c202a; --surface-hover:#20242f;
+    --border:#2a2f3a; --border-soft:#20242c; --border-strong:#3a4150;
+    --text:#e9e7e0; --text-dim:#9298a5; --text-faint:#5c626f;
+    --blue:#5b8dd9; --blue-dim:#2b3a52; --blue-text:#a9c6ef;
+    --green:#4fae76; --green-dim:#20362b; --green-text:#9adcb6;
+    --purple:#a389e0; --purple-dim:#332a4a; --purple-text:#cabaf2;
+    --amber:#e0ac4f; --amber-dim:#42351d; --amber-text:#f2cf8f;
+    --red:#e0685a; --red-dim:#402420; --red-text:#f2a99c;
+    --radius:10px; --mono:'JetBrains Mono', ui-monospace, monospace;
+    --display:'Space Grotesk', sans-serif; --body:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:var(--body); line-height:1.6; -webkit-font-smoothing:antialiased;}
+
+  header{padding:64px 24px 0; max-width:1180px; margin:0 auto;}
+  .eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--green); display:flex; align-items:center; gap:8px; margin-bottom:18px;}
+  .eyebrow::before{content:""; width:7px;height:7px;border-radius:50%; background:var(--green); box-shadow:0 0 0 3px var(--green-dim);}
+  h1{font-family:var(--display); font-weight:600; font-size:clamp(28px, 4.2vw, 44px); line-height:1.12; margin:0 0 16px; max-width:850px; letter-spacing:-0.01em;}
+  header p.lede{max-width:640px; font-size:16px; color:var(--text-dim); margin:0 0 28px;}
+  code.inline{font-family:var(--mono); font-size:13px; background:var(--surface-alt); padding:1px 6px; border-radius:4px; border:1px solid var(--border-soft);}
+
+  /* progress */
+  .progress-wrap{max-width:1180px; margin:0 auto; padding:0 24px 28px; border-bottom:1px solid var(--border-soft);}
+  .progress-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-family:var(--mono); font-size:12px; color:var(--text-dim);}
+  .progress-track{height:6px; background:var(--surface-alt); border-radius:99px; overflow:hidden;}
+  .progress-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--green),var(--blue)); transition:width .4s ease;}
+
+  /* concepts / primer */
+  .primer{max-width:1180px; margin:0 auto; padding:44px 24px; border-bottom:1px solid var(--border-soft);}
+  .primer h2{font-family:var(--display); font-size:21px; font-weight:600; margin:0 0 6px;}
+  .primer > p{color:var(--text-dim); font-size:14px; margin:0 0 26px; max-width:64ch;}
+  .flow{display:flex; align-items:center; gap:0; flex-wrap:wrap; margin-bottom:8px;}
+  .flow-box{
+    flex:1 1 150px; min-width:130px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 14px; cursor:pointer; text-align:center; transition:border-color .2s ease, background .2s ease;
+  }
+  .flow-box:hover, .flow-box.active{border-color:var(--border-strong); background:var(--surface-hover);}
+  .flow-box .n{font-family:var(--display); font-weight:600; font-size:14px; margin:0 0 4px;}
+  .flow-box .d{font-size:12px; color:var(--text-faint); margin:0;}
+  .flow-arrow{flex:0 0 auto; padding:0 10px; text-align:center; color:var(--text-faint);}
+  .flow-arrow .cmd{display:block; font-family:var(--mono); font-size:11px; color:var(--green-text); margin-bottom:2px; white-space:nowrap;}
+  .flow-arrow .glyph{font-size:16px;}
+  .info-panel{
+    margin-top:18px; background:var(--surface-alt); border:1px solid var(--border); border-left:3px solid var(--blue);
+    border-radius:8px; padding:14px 18px; font-size:13.5px; color:var(--text-dim); min-height:20px;
+  }
+  .info-panel strong{color:var(--text); font-weight:600;}
+
+  .glossary{margin-top:26px;}
+  .glossary-label{font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint); margin-bottom:10px;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    font-family:var(--mono); font-size:12px; padding:6px 12px; border-radius:99px; border:1px solid var(--border);
+    background:var(--surface); color:var(--text-dim); cursor:pointer; transition:all .15s ease;
+  }
+  .chip:hover, .chip.active{border-color:var(--purple); color:var(--purple-text); background:var(--purple-dim);}
+
+  /* layout */
+  .wrap{max-width:1180px; margin:0 auto; padding:44px 24px 0; display:grid; grid-template-columns:64px 1fr; gap:28px;}
+  .graph-col{position:relative;}
+  .graph-col svg{display:block; width:64px;}
+  .cards-col{display:flex; flex-direction:column; gap:22px; padding-bottom:8px;}
+
+  .stage{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:22px 24px 24px; scroll-margin-top:32px; transition:border-color .25s ease;}
+  .stage.active{border-color:var(--border-strong);}
+  .stage.done{border-color:var(--green);}
+  .stage-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px;}
+  .stage-tag{font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border-radius:5px; font-weight:600; white-space:nowrap;}
+  .stage-title{font-family:var(--display); font-weight:600; font-size:19px; margin:0; flex:1;}
+  .mark-btn{
+    margin-left:auto; font-family:var(--mono); font-size:11px; padding:5px 11px; border-radius:6px; border:1px solid var(--border);
+    background:transparent; color:var(--text-faint); cursor:pointer; white-space:nowrap; transition:all .15s ease;
+  }
+  .mark-btn:hover{border-color:var(--green); color:var(--green-text);}
+  .stage.done .mark-btn{background:var(--green-dim); border-color:var(--green); color:var(--green-text);}
+  .stage-desc{color:var(--text-dim); font-size:14.5px; margin:8px 0 4px; max-width:68ch;}
+  .plain{
+    font-size:13.5px; color:var(--text-faint); margin:0 0 18px; max-width:68ch; padding-left:12px; border-left:2px solid var(--border-soft);
+  }
+  .plain strong{color:var(--text-dim); font-weight:600;}
+
+  .term{background:#0b0d10; border:1px solid var(--border-soft); border-radius:8px; padding:14px 16px; font-family:var(--mono); font-size:13px; overflow-x:auto; margin-bottom:16px;}
+  .term-line{white-space:pre;}
+  .term-line.cmd{color:#f2f1ea;}
+  .term-line.cmd::before{content:"$ "; color:var(--text-faint);}
+  .term-line.out{color:var(--text-faint);}
+  .term-line + .term-line{margin-top:4px;}
+
+  details.errs{border-top:1px solid var(--border-soft); padding-top:14px; margin-bottom:14px;}
+  details.errs summary{cursor:pointer; font-family:var(--mono); font-size:12.5px; color:var(--red-text); list-style:none; display:flex; align-items:center; gap:8px; user-select:none;}
+  details.errs summary::-webkit-details-marker{display:none;}
+  details.errs summary::before{content:"▸"; display:inline-block; transition:transform .18s ease; color:var(--text-faint);}
+  details.errs[open] summary::before{transform:rotate(90deg);}
+  summary .count{font-family:var(--body); color:var(--text-faint); font-weight:400;}
+  .err-list{margin:14px 0 0; display:flex; flex-direction:column; gap:12px;}
+  .err-item{background:var(--surface-alt); border:1px solid var(--border-soft); border-left:2px solid var(--red); border-radius:6px; padding:11px 14px;}
+  .err-item .msg{font-family:var(--mono); font-size:12.5px; color:var(--red-text); margin:0 0 6px;}
+  .err-item .why{font-size:13px; color:var(--text-dim); margin:0 0 6px;}
+  .err-item .fix{font-size:13px; color:var(--text); margin:0;}
+  .err-item .fix code{font-family:var(--mono); font-size:12px; background:var(--bg); padding:1px 6px; border-radius:4px; border:1px solid var(--border-soft); color:var(--green-text);}
+  .err-item .fix strong{color:var(--green-text); font-weight:600;}
+
+  /* quiz */
+  .quiz{background:var(--surface-alt); border:1px solid var(--border-soft); border-radius:8px; padding:14px 16px;}
+  .quiz .q{font-size:13.5px; color:var(--text); margin:0 0 12px; font-weight:500;}
+  .quiz .q::before{content:"Quick check — "; color:var(--purple-text); font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.04em; display:block; margin-bottom:6px;}
+  .quiz-opts{display:flex; flex-direction:column; gap:7px;}
+  .quiz-opt{
+    text-align:left; font-family:var(--body); font-size:13px; padding:9px 12px; border-radius:6px; border:1px solid var(--border);
+    background:var(--surface); color:var(--text-dim); cursor:pointer; transition:all .15s ease;
+  }
+  .quiz-opt:hover{border-color:var(--border-strong);}
+  .quiz-opt.correct{border-color:var(--green); background:var(--green-dim); color:var(--green-text);}
+  .quiz-opt.wrong{border-color:var(--red); background:var(--red-dim); color:var(--red-text);}
+  .quiz-opt[disabled]{cursor:default;}
+  .quiz-explain{margin:10px 0 0; font-size:12.5px; color:var(--text-dim); display:none;}
+  .quiz-explain.show{display:block;}
+
+  .cheat{max-width:1180px; margin:64px auto 0; padding:0 24px 20px;}
+  .cheat h2{font-family:var(--display); font-size:22px; font-weight:600; margin:0 0 6px;}
+  .cheat p{color:var(--text-dim); font-size:14px; margin:0 0 22px; max-width:60ch;}
+  .cheat-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;}
+  .cheat-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px;}
+  .cheat-card h3{font-family:var(--mono); font-size:12px; letter-spacing:.05em; text-transform:uppercase; margin:0 0 12px; color:var(--text-dim);}
+  .cheat-card .row{display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--border-soft); font-size:13px;}
+  .cheat-card .row:first-of-type{border-top:none;}
+  .cheat-card code{font-family:var(--mono); font-size:12.5px; color:var(--text);}
+  .cheat-card .desc{color:var(--text-faint); text-align:right; flex-shrink:1; min-width:0;}
+
+  .note{max-width:1180px; margin:0 auto; padding:0 24px 64px;}
+  .note-box{background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; font-size:14px; color:var(--text-dim);}
+  .note-box strong{color:var(--text); font-weight:600;}
+  .note-box code{font-family:var(--mono); font-size:12.5px; color:var(--amber-text); background:var(--bg); padding:1px 6px; border-radius:4px;}
+
+  [data-phase="main"] .stage-tag{background:var(--blue-dim); color:var(--blue-text);}
+  [data-phase="feature"] .stage-tag{background:var(--green-dim); color:var(--green-text);}
+  [data-phase="review"] .stage-tag{background:var(--purple-dim); color:var(--purple-text);}
+  [data-phase="conflict"] .stage-tag{background:var(--red-dim); color:var(--red-text);}
+  [data-phase="deploy"] .stage-tag{background:var(--amber-dim); color:var(--amber-text);}
+
+  @media (max-width:760px){
+    .graph-col{display:none;}
+    .wrap{grid-template-columns:1fr; padding-top:32px;}
+    .stage{border-left-width:3px; padding:18px 16px 20px;}
+    header{padding:48px 18px 0;}
+    .primer{padding:36px 18px;}
+    .flow{flex-direction:column; align-items:stretch;}
+    .flow-arrow{padding:8px 0; text-align:left;}
+  }
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">End-to-end reference · learn by doing</div>
+  <h1>How code actually moves through <span style="color:var(--text-dim)">a company's</span> GitHub</h1>
+  <p class="lede">Start with the mental model, then walk the real workflow: <code class="inline">git clone</code> to a tagged production release. Every stage has the plain-English version, the actual commands, the errors you'll hit, and a quick check so it sticks.</p>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-head"><span id="progress-label">0 of 12 stages learned</span><span>Click "Got it" on any stage, or answer its quick check</span></div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<section class="primer">
+  <h2>The mental model first</h2>
+  <p>Everything in Git is your code moving through four places. Click each one — and the words below it — to see what actually happens there.</p>
+  <div class="flow" id="flow"></div>
+  <div class="info-panel" id="info-panel"><strong>Working directory:</strong> the files on your disk, exactly as you see them in your editor. Anything you haven't told git about yet lives only here.</div>
+  <div class="glossary">
+    <div class="glossary-label">Jargon used below — click to translate</div>
+    <div class="chips" id="chips"></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="graph-col"><svg id="graph"></svg></div>
+  <div class="cards-col" id="cards"></div>
+</div>
+
+<section class="note">
+  <div class="note-box">
+    <strong>Hotfix branches</strong> skip the queue: cut <code class="inline">hotfix/payment-timeout</code> straight off <code class="inline">main</code> instead of a feature branch, open the PR the same way, but merge it as soon as CI passes and a single reviewer approves — then back-merge <code class="inline">main</code> into any long-running feature branches so they don't drift. Same commands as below, just a shorter review bar.
+  </div>
+</section>
+
+<section class="cheat" id="cheat"></section>
+
+<script>
+const PHASES = [
+  {key:'main', label:'main / sync', color:'var(--blue)'},
+  {key:'feature', label:'feature work', color:'var(--green)'},
+  {key:'review', label:'push & review', color:'var(--purple)'},
+  {key:'conflict', label:'conflict', color:'var(--red)'},
+  {key:'deploy', label:'merge & deploy', color:'var(--amber)'},
+];
+
+const FLOW = [
+  {n:'Working directory', d:'files on disk', info:'<strong>Working directory:</strong> the files on your disk, exactly as you see them in your editor. Anything you haven\u2019t told git about yet lives only here.'},
+  {n:'Staging area', d:'what\u2019s queued', info:'<strong>Staging area (the "index"):</strong> a holding pen for exactly the changes you want in the next commit. <code class="inline">git add</code> moves a file here — it\u2019s a deliberate choice, not automatic.'},
+  {n:'Local repository', d:'your commit history', info:'<strong>Local repository:</strong> the permanent record of commits saved on your machine. <code class="inline">git commit</code> takes a snapshot of the staging area and adds it here. Nobody else can see this yet.'},
+  {n:'Remote (GitHub)', d:'the shared copy', info:'<strong>Remote:</strong> the copy of the repository hosted on GitHub that your whole team shares. <code class="inline">git push</code> sends your local commits there; <code class="inline">git pull</code> brings other people\u2019s commits back down.'},
+];
+const FLOW_ARROWS = ['git add','git commit','git push'];
+
+const GLOSSARY = {
+  'repository':'A project\u2019s full folder of files plus its entire history of changes. Usually just called a "repo".',
+  'branch':'An independent line of work that starts from a point in history. You can experiment on a branch without touching main.',
+  'commit':'A saved snapshot of your staged changes, with a message explaining why. Commits stack up to form your project\u2019s history.',
+  'HEAD':'A pointer to whichever commit you currently have checked out — usually the tip of your current branch.',
+  'merge':'Combining the history of one branch into another, so both sets of changes end up together.',
+  'conflict':'What happens when two branches changed the same lines differently and git can\u2019t pick a winner for you.',
+  'pull request (PR)':'A request on GitHub to merge one branch into another, with a space for review comments and automated checks before it happens.',
+  'CI (continuous integration)':'Automated jobs — tests, linting, builds — that run every time you push, so problems get caught before a human even looks.',
+  'remote':'A version of the repository hosted elsewhere (almost always GitHub) that you push to and pull from.',
+  'tag':'A permanent label on one specific commit, usually marking a version like v1.14.0 that got released.',
+};
+
+const STAGES = [
+  {phase:'main', tag:'01 · setup', title:'Clone the repository',
+    desc:'Get the company codebase onto your machine. Everyone starts from the same source of truth.',
+    plain:'Think of this as downloading the whole project folder — plus every past change ever made to it, not just the current files.',
+    cmds:[
+      {c:'git clone git@github.com:acme-co/storefront.git'},
+      {o:"Cloning into 'storefront'...\nremote: Enumerating objects: 4213, done.\nReceiving objects: 100% (4213/4213), 12.4 MiB"},
+      {c:'cd storefront'},
+      {c:'git remote -v'},
+      {o:'origin  git@github.com:acme-co/storefront.git (fetch)\norigin  git@github.com:acme-co/storefront.git (push)'},
+      {c:'git branch -a'},
+      {o:'* main\n  remotes/origin/HEAD -> origin/main\n  remotes/origin/main'},
+      {c:'git log --oneline -3'},
+      {o:'e91a2c4 Bump build tooling to Node 20\n5f0c11b Fix flaky checkout test\n9d3aa02 Release v1.13.0'},
+    ],
+    errors:[
+      {msg:'fatal: repository not found', why:"Either the URL is wrong or you don't have access to the repo yet.", fix:'Confirm the exact URL in GitHub and ask an admin to add you as a collaborator, then retry.'},
+      {msg:'Permission denied (publickey)', why:'GitHub is using SSH and your key isn\u2019t registered on your account.', fix:'Generate a key with <code>ssh-keygen -t ed25519</code> and paste the public key into GitHub → Settings → SSH keys. Or clone with the HTTPS URL instead.'},
+      {msg:'fatal: destination path \'storefront\' already exists and is not an empty directory', why:'A folder with that name is already sitting there from a previous attempt.', fix:'<code>rm -rf storefront</code> if it\u2019s empty of real work, or clone into a new folder name.'},
+    ],
+    quiz:{q:'What does git clone actually download?', opts:['Just the current files, no history','The full project files plus its entire commit history'], correct:1, explain:'That\u2019s why cloning an old, active repo can take a while — you\u2019re pulling years of history, not a snapshot.'}
+  },
+  {phase:'feature', tag:'02 · branch', title:'Create a feature branch',
+    desc:'Never work directly on main. Start from an up-to-date main and branch off for the task.',
+    plain:'You\u2019re making a safe sandbox copy of the codebase to make your changes in, so main stays stable for everyone else while you work.',
+    cmds:[
+      {c:'git checkout main'}, {c:'git pull origin main'}, {o:'Already up to date.'},
+      {c:'git checkout -b feature/checkout-coupon-field'}, {o:"Switched to a new branch 'feature/checkout-coupon-field'"},
+      {c:'git branch'},
+      {o:'* feature/checkout-coupon-field\n  main'},
+      {c:'git status'},
+      {o:'On branch feature/checkout-coupon-field\nnothing to commit, working tree clean'},
+    ],
+    errors:[
+      {msg:"error: pathspec 'main' did not match any file(s) known to git", why:'Some older repos default to <code>master</code> instead of <code>main</code>.', fix:'Run <code>git branch -a</code> to see the real default branch name, then substitute it.'},
+      {msg:'error: Your local changes to the following files would be overwritten by checkout', why:'You have uncommitted edits sitting around from earlier.', fix:'Save them for later with <strong><code>git stash</code></strong>, switch branches, then <code>git stash pop</code> to bring them back — or commit them first if they\u2019re finished work.'},
+    ],
+    quiz:{q:'Why create a new branch instead of editing main directly?', opts:['It\u2019s a hard requirement of GitHub','So unfinished, possibly broken work can\u2019t affect main or your teammates','It makes commits smaller'], correct:1, explain:'Branches isolate risk — main only ever gets code that\u2019s been reviewed and tested.'}
+  },
+  {phase:'feature', tag:'03 · code', title:'Make your changes',
+    desc:'Edit files locally. Check in on what git sees before you touch anything else.',
+    plain:'Just editing code like normal — git status and git diff are your "what did I just do" tools, they don\u2019t change anything.',
+    cmds:[
+      {c:'git status'}, {o:'On branch feature/checkout-coupon-field\nChanges not staged for commit:\n  modified:   src/checkout/Form.jsx'},
+      {c:'git diff'},
+      {o:"diff --git a/src/checkout/Form.jsx b/src/checkout/Form.jsx\n+  <CouponField value={coupon} onChange={setCoupon} />"},
+      {c:'git diff --stat'},
+      {o:' src/checkout/Form.jsx | 14 +++++++++++++-\n 1 file changed, 13 insertions(+), 1 deletion(-)'},
+    ],
+    errors:[
+      {msg:'fatal: not a git repository (or any of the parent directories)', why:'A terminal tab opened outside the project folder — this happens more than you\u2019d think.', fix:'<code>cd</code> back into the repo folder before running git commands.'},
+    ],
+    quiz:{q:'What\u2019s the difference between git status and git diff?', opts:['No real difference, use either', 'status lists which files changed, diff shows the exact line-by-line changes', 'diff only works after a merge'], correct:1, explain:'status is the summary view, diff is the zoomed-in view of the actual edits.'}
+  },
+  {phase:'feature', tag:'04 · stage', title:'Stage your changes',
+    desc:'Tell git exactly which edits go into the next commit — staging is a deliberate step, not automatic.',
+    plain:'You\u2019re building a shortlist of exactly what should be saved next, in case you\u2019ve got other unrelated edits sitting in the same folder.',
+    cmds:[
+      {c:'git add src/checkout/Form.jsx'},
+      {c:'git status'}, {o:'Changes to be committed:\n  modified:   src/checkout/Form.jsx'},
+      {c:'git status -s'},
+      {o:'M  src/checkout/Form.jsx'},
+      {c:'git diff --staged'},
+      {o:"diff --git a/src/checkout/Form.jsx b/src/checkout/Form.jsx\n+  <CouponField value={coupon} onChange={setCoupon} />"},
+    ],
+    errors:[
+      {msg:'warning: LF will be replaced by CRLF the next time Git touches it', why:'Windows and Mac/Linux teammates use different line endings, and git is flagging the mismatch.', fix:'Set it once per machine: <code>git config --global core.autocrlf true</code> (Windows) or <code>input</code> (Mac/Linux).'},
+      {msg:'Accidentally staged a file you didn\u2019t mean to (like a .env or node_modules)', why:'<code>git add .</code> grabs everything in the folder, including things that shouldn\u2019t be tracked.', fix:'Unstage it with <code>git reset HEAD path/to/file</code>, then add it to <code>.gitignore</code> so it stops happening.'},
+    ],
+    quiz:{q:'What does "staging" a file actually do?', opts:['Deletes the file', 'Marks exactly what will go into the next commit', 'Uploads it to GitHub immediately'], correct:1, explain:'Nothing leaves your machine at this point — staging is purely local bookkeeping.'}
+  },
+  {phase:'feature', tag:'05 · commit', title:'Commit with a clear message',
+    desc:'A commit is a checkpoint with a reason attached. Future-you (and your reviewer) will read this message.',
+    plain:'This saves a permanent snapshot of your staged changes to your local history, labeled with why you made them.',
+    cmds:[
+      {c:"git commit -m 'Add coupon code field to checkout form'"}, {o:'[feature/checkout-coupon-field a1b2c3d] Add coupon code field to checkout form\n 1 file changed, 14 insertions(+)'},
+      {c:'git log --oneline -3'},
+      {o:'a1b2c3d Add coupon code field to checkout form\ne91a2c4 Bump build tooling to Node 20\n5f0c11b Fix flaky checkout test'},
+      {c:'git status'},
+      {o:'On branch feature/checkout-coupon-field\nnothing to commit, working tree clean'},
+    ],
+    errors:[
+      {msg:'*** Please tell me who you are. Run git config --global user.email "you@example.com"', why:'Git needs your name and email attached to every commit and this machine has never been configured.', fix:'Run the two config commands the message gives you, once per machine.'},
+      {msg:'husky > pre-commit hook failed (ESLint found 3 problems)', why:'Your company\u2019s repo runs lint/tests automatically before allowing a commit, and something failed.', fix:'Fix the reported lines, <code>git add</code> the file again, then re-run <code>git commit</code>.'},
+      {msg:'On branch feature/checkout-coupon-field\nnothing to commit, working tree clean', why:'The edits were never staged — this is what happens if you skip <code>git add</code>.', fix:'Run <code>git add &lt;file&gt;</code> first, then commit again.'},
+    ],
+    quiz:{q:'Is a commit visible on GitHub as soon as you make it?', opts:['Yes, instantly, automatically','No — it only exists on your machine until you push'], correct:1, explain:'Commit and push are two separate steps on purpose — you can commit freely offline.'}
+  },
+  {phase:'review', tag:'06 · push', title:'Push the branch to GitHub',
+    desc:'Your commits still only exist on your laptop. Pushing sends the branch to the shared remote.',
+    plain:'This is the step that actually uploads your work so your team — and GitHub\u2019s automated checks — can see it.',
+    cmds:[
+      {c:'git push -u origin feature/checkout-coupon-field'}, {o:"Enumerating objects: 6, done.\nTo github.com:acme-co/storefront.git\n * [new branch]      feature/checkout-coupon-field -> feature/checkout-coupon-field\nBranch set up to track remote branch."},
+      {c:'git status'},
+      {o:"On branch feature/checkout-coupon-field\nYour branch is up to date with 'origin/feature/checkout-coupon-field'."},
+    ],
+    errors:[
+      {msg:'fatal: The current branch has no upstream branch', why:"This is the first push of a brand-new branch, so git doesn't know where it should go yet.", fix:'Use <code>-u</code> once (as shown) — every push after that can just be <code>git push</code>.'},
+      {msg:'! [rejected] (fetch first) ... Updates were rejected because the remote contains work that you do not have locally', why:'Someone else pushed to this same branch since you last pulled — usually a co-author on your feature.', fix:'<code>git pull --rebase origin feature/checkout-coupon-field</code>, resolve anything that conflicts, then push again.'},
+      {msg:'remote: Permission to acme-co/storefront.git denied', why:'Your account, token, or SSH key doesn\u2019t have write access to this repo.', fix:'Ask a repo admin to add you as a collaborator, or check that your personal access token hasn\u2019t expired.'},
+    ],
+    quiz:{q:'What does -u do in "git push -u origin branch-name"?', opts:['Nothing, it\u2019s optional decoration','Links your local branch to the remote one, so future pushes just need "git push"','Deletes the remote branch first'], correct:1, explain:'-u ("set upstream") is a one-time link — after that, git remembers where this branch goes.'}
+  },
+  {phase:'review', tag:'07 · pull request', title:'Open a pull request',
+    desc:'A PR is the request to bring your branch into main — and the trigger for CI checks and human review.',
+    plain:'You\u2019re asking, in public, "can this be merged?" — GitHub runs your tests and a teammate reads the diff before it happens.',
+    cmds:[
+      {c:'gh pr create --base main --head feature/checkout-coupon-field \\\n  --title "Add coupon code field to checkout" --body "Adds validation + tests"'}, {o:'https://github.com/acme-co/storefront/pull/482\nChecks: lint ✓  unit-tests ✓  build ✓'},
+      {c:'gh pr view 482'},
+      {o:'title:  Add coupon code field to checkout\nstate:  OPEN\nchecks: 3 passing\nreviewers: no reviews yet'},
+    ],
+    errors:[
+      {msg:'CI check failed: unit-tests (2 failing)', why:'Automated tests caught something your local run missed, or your branch is behind main.', fix:'Open the failed job\u2019s logs from the PR page, fix the code, commit, and push — the PR updates and CI reruns automatically.'},
+      {msg:'This branch has conflicts that must be resolved', why:'main has moved on since you branched, and the same lines were touched on both sides.', fix:'Go to the conflict-resolution stage below before merging.'},
+    ],
+    quiz:{q:'What triggers CI checks like tests and linting?', opts:['Only merging into main','Opening or updating a pull request','Cloning the repo'], correct:1, explain:'Every push to an open PR reruns the checks — that\u2019s the safety net before code reaches main.'}
+  },
+  {phase:'review', tag:'08 · code review', title:'Respond to review feedback',
+    desc:'A teammate reviews the diff on GitHub and requests changes. You push more commits to the same branch — the PR just updates.',
+    plain:'Reviews aren\u2019t a separate process — you just keep committing and pushing to the same branch, and the same PR follows along.',
+    cmds:[
+      {c:'# edit the requested lines'}, {c:'git add .'}, {c:"git commit -m 'Address review: extract validation into helper'"}, {c:'git push'},
+      {o:'To github.com:acme-co/storefront.git\n   a1b2c3d..7f4e2aa  feature/checkout-coupon-field -> feature/checkout-coupon-field'},
+      {c:'gh pr checks 482'},
+      {o:'lint         pass\nunit-tests   pass\nbuild        pass'},
+    ],
+    errors:[
+      {msg:'Reviewer comments look "outdated" after a force-push', why:'A force-push (<code>git push --force</code>) rewrites history, which detaches GitHub\u2019s inline comments from their original lines.', fix:'Avoid plain force-push once a review is underway. If you must rewrite history, use <code>git push --force-with-lease</code> and give the reviewer a heads-up in the PR thread.'},
+    ],
+    quiz:{q:'After pushing changes to address review comments, do you open a new PR?', opts:['Yes, always start fresh','No — the same PR updates automatically with your new commits'], correct:1, explain:'One PR, one conversation thread, for the whole life of the branch.'}
+  },
+  {phase:'conflict', tag:'09 · if needed', title:'Resolve a merge conflict',
+    desc:'When main and your branch edited the same lines, git needs you to pick the final version by hand.',
+    plain:'Git found two different versions of the same lines and is asking you, a human, to decide which one (or what combination) is correct.',
+    cmds:[
+      {c:'git checkout main'}, {c:'git pull origin main'}, {c:'git checkout feature/checkout-coupon-field'}, {c:'git merge main'},
+      {o:'Auto-merging src/checkout/Form.jsx\nCONFLICT (content): Merge conflict in src/checkout/Form.jsx'},
+      {c:'git status'},
+      {o:'On branch feature/checkout-coupon-field\nYou have unmerged paths.\n  both modified:   src/checkout/Form.jsx'},
+      {c:'# open the file, resolve the <<<<<<< ======= >>>>>>> markers'}, {c:'git add src/checkout/Form.jsx'},
+      {c:"git commit -m 'Merge main, resolve checkout form conflict'"}, {c:'git push'},
+      {o:'To github.com:acme-co/storefront.git\n   7f4e2aa..c02d19e  feature/checkout-coupon-field -> feature/checkout-coupon-field'},
+    ],
+    errors:[
+      {msg:'CONFLICT (content): Merge conflict in src/checkout/Form.jsx', why:'Both sides changed the same lines — git can\u2019t guess which version is correct.', fix:'Open the file, keep the correct code between the <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> markers, delete the markers themselves, then <code>git add</code> the file.'},
+      {msg:'fatal: You are in the middle of a merge -- cannot amend', why:'Git is blocking unrelated commands until the current merge is finished or abandoned.', fix:'Finish it (<code>git commit</code> once conflicts are resolved) or bail out entirely with <code>git merge --abort</code>.'},
+      {msg:'Conflict "resolved" but the app breaks after merging', why:'Both sides of the conflict got kept by mistake, producing duplicated or contradictory code.', fix:'Re-open the file and read it as if you\u2019d never seen the conflict — run the tests locally before pushing the resolution.'},
+    ],
+    quiz:{q:'What do the <<<<<<< ======= >>>>>>> markers in a file mean?', opts:['The file is corrupted', 'Git is showing you both versions so you can choose what stays', 'A syntax error in your code'], correct:1, explain:'They\u2019re not an error — they\u2019re git handing the decision to you, cleanly marked.'}
+  },
+  {phase:'deploy', tag:'10 · merge', title:'Merge the pull request',
+    desc:'Once checks are green and a reviewer approves, the branch gets folded into main — usually squashed into one clean commit.',
+    plain:'This is the actual "your code is now part of the real product" moment — everything before this was still just a proposal.',
+    cmds:[
+      {c:'gh pr merge 482 --squash --delete-branch'}, {o:'✓ Squashed and merged pull request #482\n✓ Deleted branch feature/checkout-coupon-field'},
+      {c:'git log origin/main --oneline -3'},
+      {o:'f88a1de Add coupon code field to checkout (#482)\ne91a2c4 Bump build tooling to Node 20\n5f0c11b Fix flaky checkout test'},
+    ],
+    errors:[
+      {msg:'This branch is out-of-date with the base branch', why:'main picked up other merges after your PR was opened.', fix:'Click "Update branch" on the PR (or repeat the <code>git merge main</code> steps above), let CI rerun, then merge.'},
+      {msg:'At least 1 approving review is required', why:'Branch protection on main won\u2019t allow a merge without sign-off.', fix:'Request review from a teammate and wait for approval — this rule exists to keep a second set of eyes on every change to main.'},
+    ],
+    quiz:{q:'What does "squash and merge" do?', opts:['Deletes all your commits','Combines all your branch\u2019s commits into one clean commit on main','Merges without any review'], correct:1, explain:'main\u2019s history stays readable — one PR, one commit — instead of a dozen "wip" commits.'}
+  },
+  {phase:'main', tag:'11 · sync', title:'Sync your local main',
+    desc:'Bring your own machine back in line with the main branch you just merged into, and clean up the old branch.',
+    plain:'Your merged code is now on GitHub\u2019s main, but your laptop doesn\u2019t know that yet until you pull — so you catch up and tidy up.',
+    cmds:[
+      {c:'git checkout main'}, {c:'git pull origin main'},
+      {o:'Updating e91a2c4..f88a1de\nFast-forward\n src/checkout/Form.jsx | 14 +++++++++++++-'},
+      {c:'git branch -d feature/checkout-coupon-field'}, {o:"Deleted branch feature/checkout-coupon-field (was a1b2c3d)."},
+      {c:'git branch'},
+      {o:'* main'},
+      {c:'git log --oneline -3'},
+      {o:'f88a1de Add coupon code field to checkout (#482)\ne91a2c4 Bump build tooling to Node 20\n5f0c11b Fix flaky checkout test'},
+    ],
+    errors:[
+      {msg:"error: The branch 'feature/checkout-coupon-field' is not fully merged", why:'Git is protecting you from deleting a branch with commits that never made it into main.', fix:'Double check the PR actually merged; if you\u2019re certain it\u2019s safe, force it with <code>git branch -D feature/checkout-coupon-field</code>.'},
+    ],
+    quiz:{q:'Why delete the local feature branch after merging?', opts:['It\u2019s required to use git at all','Keeps your branch list clean — the work is already safely in main','It undoes the merge'], correct:1, explain:'The commits live on in main\u2019s history forever — deleting the branch label is just tidying up.'}
+  },
+  {phase:'deploy', tag:'12 · production', title:'Tag a release and deploy',
+    desc:'A tag marks the exact commit that goes to production. CI/CD picks up the tag and ships it.',
+    plain:'You\u2019re putting a permanent sticky note on this exact commit so you can always point at "this is what v1.14.0 was."',
+    cmds:[
+      {c:'git tag -a v1.14.0 -m "Checkout coupon field"'}, {c:'git push origin v1.14.0'}, {o:'To github.com:acme-co/storefront.git\n * [new tag]         v1.14.0 -> v1.14.0\n\n▶ deploy-production workflow started\n✓ build  ✓ tests  ✓ deploy → storefront.acme.co'},
+      {c:'git tag -l -n1'},
+      {o:'v1.13.0  Release v1.13.0\nv1.14.0  Checkout coupon field'},
+      {c:'gh run list --workflow=deploy-production --limit 1'},
+      {o:'✓ completed  success  deploy-production  v1.14.0  2m14s'},
+    ],
+    errors:[
+      {msg:'Pipeline fails at the "deploy" stage after passing build and tests', why:'Almost always a missing or expired environment secret, not the code itself.', fix:'Check the pipeline logs for the exact variable name, then confirm it\u2019s set correctly in the repo\u2019s CI/CD settings.'},
+      {msg:'fatal: tag v1.14.0 already exists', why:'That version number was already used — tags aren\u2019t meant to move once pushed.', fix:'Bump to the next version instead of reusing one, e.g. <code>v1.14.1</code>.'},
+      {msg:'Something\u2019s broken in production right after deploy', why:'The new release introduced a regression that testing didn\u2019t catch.', fix:'Roll back fast: redeploy the previous tag, or <code>git revert</code> the merge commit and push a new patch release — investigate after the fire is out, not during.'},
+    ],
+    quiz:{q:'Why tag a release instead of just deploying main directly?', opts:['Tags are purely decorative','A tag marks the exact commit that shipped, so you can always find or roll back to it','Tags make the build faster'], correct:1, explain:'When something breaks at 2am, "redeploy v1.13.0" is a lot faster than reconstructing what main looked like yesterday.'}
+  },
+];
+
+let doneCount = 0;
+const doneSet = new Set();
+
+function updateProgress(){
+  const pct = Math.round((doneSet.size / STAGES.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${doneSet.size} of ${STAGES.length} stages learned`;
+}
+
+function markDone(id, cardEl){
+  if(!doneSet.has(id)){ doneSet.add(id); cardEl.classList.add('done'); updateProgress(); drawGraph(); }
+}
+function toggleDone(id, cardEl, btn){
+  if(doneSet.has(id)){ doneSet.delete(id); cardEl.classList.remove('done'); btn.textContent='Got it'; }
+  else { doneSet.add(id); cardEl.classList.add('done'); btn.textContent='✓ Learned'; }
+  updateProgress(); drawGraph();
+}
+
+/* ---- primer flow diagram ---- */
+const flowEl = document.getElementById('flow');
+const infoPanel = document.getElementById('info-panel');
+FLOW.forEach((f, i)=>{
+  const box = document.createElement('div');
+  box.className='flow-box';
+  box.innerHTML = `<p class="n">${f.n}</p><p class="d">${f.d}</p>`;
+  box.addEventListener('click', ()=>{
+    document.querySelectorAll('.flow-box').forEach(b=>b.classList.remove('active'));
+    box.classList.add('active');
+    infoPanel.innerHTML = f.info;
+  });
+  flowEl.appendChild(box);
+  if(i < FLOW.length-1){
+    const arrow = document.createElement('div');
+    arrow.className='flow-arrow';
+    arrow.innerHTML = `<span class="cmd">${FLOW_ARROWS[i]}</span><span class="glyph">→</span>`;
+    flowEl.appendChild(arrow);
+  }
+});
+
+/* ---- glossary chips ---- */
+const chipsEl = document.getElementById('chips');
+Object.keys(GLOSSARY).forEach(term=>{
+  const chip = document.createElement('span');
+  chip.className='chip';
+  chip.textContent = term;
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    infoPanel.innerHTML = `<strong>${term}:</strong> ${GLOSSARY[term]}`;
+  });
+  chipsEl.appendChild(chip);
+});
+
+/* ---- stage cards ---- */
+const cardsCol = document.getElementById('cards');
+function escapeHtml(str){ return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+STAGES.forEach((s, i)=>{
+  const el = document.createElement('article');
+  el.className='stage';
+  el.dataset.phase = s.phase;
+  el.id = 'stage-'+i;
+
+  const termLines = s.cmds.map(l=> l.c !== undefined ? `<div class="term-line cmd">${escapeHtml(l.c)}</div>` : `<div class="term-line out">${escapeHtml(l.o)}</div>`).join('');
+  const errItems = s.errors.map(e=>`<div class="err-item"><p class="msg">${e.msg}</p><p class="why">${e.why}</p><p class="fix"><strong>Fix:</strong> ${e.fix}</p></div>`).join('');
+
+  el.innerHTML = `
+    <div class="stage-head">
+      <span class="stage-tag">${s.tag}</span>
+      <h2 class="stage-title">${s.title}</h2>
+      <button class="mark-btn" type="button">Got it</button>
+    </div>
+    <p class="stage-desc">${s.desc}</p>
+    <p class="plain"><strong>In plain terms:</strong> ${s.plain}</p>
+    <div class="term">${termLines}</div>
+    <details class="errs">
+      <summary>Common errors here <span class="count">(${s.errors.length})</span></summary>
+      <div class="err-list">${errItems}</div>
+    </details>
+    <div class="quiz">
+      <p class="q">${s.quiz.q}</p>
+      <div class="quiz-opts"></div>
+      <p class="quiz-explain"></p>
+    </div>
+  `;
+  cardsCol.appendChild(el);
+
+  const optsWrap = el.querySelector('.quiz-opts');
+  const explainEl = el.querySelector('.quiz-explain');
+  s.quiz.opts.forEach((opt, oi)=>{
+    const b = document.createElement('button');
+    b.className='quiz-opt';
+    b.type='button';
+    b.textContent = opt;
+    b.addEventListener('click', ()=>{
+      const buttons = optsWrap.querySelectorAll('.quiz-opt');
+      buttons.forEach(x=>x.disabled=true);
+      if(oi === s.quiz.correct){ b.classList.add('correct'); markDone('stage-'+i, el); }
+      else { b.classList.add('wrong'); buttons[s.quiz.correct].classList.add('correct'); }
+      explainEl.textContent = s.quiz.explain;
+      explainEl.classList.add('show');
+    });
+    optsWrap.appendChild(b);
+  });
+
+  const markBtn = el.querySelector('.mark-btn');
+  markBtn.addEventListener('click', ()=> toggleDone('stage-'+i, el, markBtn));
+});
+
+/* ---- cheat sheet ---- */
+const cheat = document.getElementById('cheat');
+cheat.innerHTML = `<h2>Quick reference</h2><p>The commands you'll reach for most, grouped by moment.</p><div class="cheat-grid" id="cheat-grid"></div>`;
+const CHEAT = [
+  {title:'Everyday', rows:[['git status','what changed'],['git diff','see the edits'],['git add -p','stage in chunks'],['git log --oneline -10','recent history']]},
+  {title:'Branching', rows:[['git checkout -b name','new branch'],['git branch -a','list all branches'],['git switch main','change branch'],['git branch -d name','delete (safe)']]},
+  {title:'Undo', rows:[['git restore file','discard edits'],['git reset HEAD file','unstage'],['git commit --amend','fix last commit'],['git revert &lt;sha&gt;','undo a commit safely']]},
+  {title:'Remote', rows:[['git fetch','check remote, no merge'],['git pull --rebase','update cleanly'],['git push --force-with-lease','safer force-push'],['git remote -v','show remote URLs']]},
+];
+const grid = document.getElementById('cheat-grid');
+CHEAT.forEach(g=>{
+  const c = document.createElement('div');
+  c.className='cheat-card';
+  c.innerHTML = `<h3>${g.title}</h3>` + g.rows.map(r=>`<div class="row"><code>${r[0]}</code><span class="desc">${r[1]}</span></div>`).join('');
+  grid.appendChild(c);
+});
+
+/* ---- branch graph, synced to card positions ---- */
+const svg = document.getElementById('graph');
+const colorFor = phase => ({main:'var(--blue)',feature:'var(--green)',review:'var(--purple)',conflict:'var(--red)',deploy:'var(--amber)'})[phase];
+
+function drawGraph(){
+  const cards = [...document.querySelectorAll('.stage')];
+  if(!cards.length || window.innerWidth <= 760) return;
+  const totalHeight = document.querySelector('.cards-col').offsetHeight;
+  svg.setAttribute('height', totalHeight);
+  svg.setAttribute('viewBox', `0 0 64 ${totalHeight}`);
+  svg.innerHTML='';
+
+  const MAIN_X = 20, FEAT_X = 44;
+  const parentTop = document.querySelector('.cards-col').getBoundingClientRect().top;
+  const points = cards.map(card=>{
+    const r = card.getBoundingClientRect();
+    const cy = (r.top - parentTop) + 40;
+    const phase = card.dataset.phase;
+    const x = (phase==='main' || phase==='deploy') ? MAIN_X : FEAT_X;
+    return {x, y:cy, phase, id:card.id, done:doneSet.has(card.id)};
+  });
+
+  const ns = 'http://www.w3.org/2000/svg';
+  points.forEach((p, i)=>{
+    if(i===0) return;
+    const a = points[i-1], b = p;
+    const color = colorFor(b.phase);
+    const path = document.createElementNS(ns,'path');
+    if(a.x === b.x){ path.setAttribute('d', `M ${a.x} ${a.y} L ${b.x} ${b.y}`); }
+    else { const midY = (a.y+b.y)/2; path.setAttribute('d', `M ${a.x} ${a.y} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`); }
+    path.setAttribute('stroke', color); path.setAttribute('stroke-width','1.5'); path.setAttribute('fill','none'); path.setAttribute('opacity','0.55');
+    svg.appendChild(path);
+  });
+
+  points.forEach(p=>{
+    const g = document.createElementNS(ns,'g');
+    g.style.cursor='pointer';
+    g.addEventListener('click', ()=> document.getElementById(p.id).scrollIntoView({behavior:'smooth', block:'center'}));
+    const outer = document.createElementNS(ns,'circle');
+    outer.setAttribute('cx',p.x); outer.setAttribute('cy',p.y); outer.setAttribute('r',7);
+    outer.setAttribute('fill', p.done ? colorFor(p.phase) : 'var(--bg)');
+    outer.setAttribute('stroke', colorFor(p.phase)); outer.setAttribute('stroke-width','1.5');
+    const inner = document.createElementNS(ns,'circle');
+    inner.setAttribute('cx',p.x); inner.setAttribute('cy',p.y); inner.setAttribute('r',3);
+    inner.setAttribute('fill', p.done ? 'var(--bg)' : colorFor(p.phase));
+    g.appendChild(outer); g.appendChild(inner);
+    svg.appendChild(g);
+  });
+}
+
+window.addEventListener('load', drawGraph);
+window.addEventListener('resize', ()=>{ clearTimeout(window.__rt); window.__rt=setTimeout(drawGraph,150); });
+
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=> e.target.classList.toggle('active', e.isIntersecting));
+}, {rootMargin:'-40% 0px -40% 0px'});
+document.querySelectorAll('.stage').forEach(s=>io.observe(s));
+
+updateProgress();
+setTimeout(drawGraph, 300);
+</script>
+</body>
+</html>
